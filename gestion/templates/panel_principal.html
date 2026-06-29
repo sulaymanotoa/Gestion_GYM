@@ -1,0 +1,819 @@
+<!-- templates/panel_principal.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Panel Principal - Gimnasio Ecuador{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos personalizados para el dashboard */
+    .stat-card {
+        border-radius: 15px;
+        transition: transform 0.3s, box-shadow 0.3s;
+        cursor: pointer;
+        overflow: hidden;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    
+    .stat-icon {
+        font-size: 3rem;
+        opacity: 0.3;
+        position: absolute;
+        right: 20px;
+        top: 20px;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        margin-bottom: 0;
+    }
+    
+    .stat-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+    
+    .trend-up {
+        color: #28a745;
+        font-size: 0.8rem;
+    }
+    
+    .trend-down {
+        color: #dc3545;
+        font-size: 0.8rem;
+    }
+    
+    .activity-timeline {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .timeline-item {
+        border-left: 3px solid #667eea;
+        padding-left: 15px;
+        margin-bottom: 20px;
+        transition: all 0.3s;
+    }
+    
+    .timeline-item:hover {
+        transform: translateX(5px);
+        background-color: #f8f9fa;
+        padding: 10px 15px;
+        border-radius: 10px;
+    }
+    
+    .timeline-time {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .timeline-title {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin: 20px 0;
+    }
+    
+    .welcome-banner {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 20px;
+        color: white;
+        margin-bottom: 30px;
+    }
+    
+    .quick-action-btn {
+        transition: all 0.3s;
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+    }
+    
+    .quick-action-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+    
+    .notification-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background-color: #dc3545;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 6px;
+        font-size: 0.7rem;
+    }
+    
+    @media (max-width: 768px) {
+        .stat-value {
+            font-size: 1.5rem;
+        }
+        .stat-icon {
+            font-size: 2rem;
+        }
+        .welcome-banner h2 {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Banner de Bienvenida -->
+    <div class="welcome-banner">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-2">
+                    <i class="fas fa-hand-sparkles me-2"></i> <!-- CORREGIDO: Icono correcto -->
+                    ¡Bienvenido, {{ user.get_full_name|default:user.username }}!
+                </h2>
+                <p class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    {% now "l, d F Y" as fecha_actual %} <!-- CORREGIDO: Usar now tag -->
+                    {{ fecha_actual }} | 
+                    <i class="fas fa-clock me-2"></i>
+                    <span id="reloj"></span>
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#quickRegisterModal">
+                        <i class="fas fa-user-plus"></i> Registro Rápido
+                    </button>
+                    <button type="button" class="btn btn-outline-light position-relative" data-bs-toggle="modal" data-bs-target="#notificacionesModal">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge" id="notificacionesCount" style="display: none;">0</span> <!-- CORREGIDO: Iniciar oculto -->
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tarjetas de Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card" onclick="navigateTo('{% url 'lista_socios' %}')"> <!-- CORREGIDO: Función segura -->
+                <div class="card-body">
+                    <i class="fas fa-users stat-icon"></i>
+                    <h6 class="stat-label">Total Socios</h6>
+                    <p class="stat-value" id="totalSocios">{{ socios_activos|default:0 }}</p>
+                    <small class="trend-up" id="trendSocios">
+                        <i class="fas fa-arrow-up"></i> Cargando...
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card" onclick="navigateTo('{% url 'control_pagos' %}')">
+                <div class="card-body">
+                    <i class="fas fa-dollar-sign stat-icon"></i>
+                    <h6 class="stat-label">Ingresos del Mes</h6>
+                    <p class="stat-value" id="ingresosMes">${{ pagos_mes|default:0|floatformat:2 }}</p>
+                    <small class="trend-up" id="trendIngresos">
+                        <i class="fas fa-arrow-up"></i> Cargando...
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card" onclick="navigateTo('{% url 'control_pagos' %}')">
+                <div class="card-body">
+                    <i class="fas fa-exclamation-triangle stat-icon"></i>
+                    <h6 class="stat-label">Pagos Pendientes</h6>
+                    <p class="stat-value text-warning" id="pagosPendientes">{{ pagos_pendientes|default:0 }}</p>
+                    <small class="trend-down" id="trendPendientes">
+                        <i class="fas fa-arrow-down"></i> Cargando...
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card" onclick="navigateTo('{% url 'planes_entrenamiento' %}')">
+                <div class="card-body">
+                    <i class="fas fa-chart-line stat-icon"></i>
+                    <h6 class="stat-label">Planes Activos</h6>
+                    <p class="stat-value" id="planesActivos">{{ planes_activos|default:0 }}</p>
+                    <small class="trend-up">
+                        <i class="fas fa-arrow-up"></i> Actualizado
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gráficos y Tablas -->
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line text-primary me-2"></i>
+                        Ingresos Mensuales
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="ingresosChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie text-primary me-2"></i> <!-- CORREGIDO: Icono correcto -->
+                        Distribución por Plan
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="planesChart"></canvas>
+                    </div>
+                    <div class="mt-3" id="planesLegend"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-lg-7 mb-4">
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history text-primary me-2"></i>
+                        Actividades Recientes
+                    </h5>
+                    <button class="btn btn-sm btn-link" id="refreshActivities">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div class="card-body activity-timeline" id="actividadesContainer">
+                    <!-- CORREGIDO: Contenido dinámico cargado desde API -->
+                    <div class="text-center py-3">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-5 mb-4">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock text-warning me-2"></i>
+                        Pagos por Vencer (7 días)
+                    </h5>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    <div class="list-group list-group-flush" id="pagosVencerContainer">
+                        <!-- CORREGIDO: Contenido dinámico cargado desde API -->
+                        <div class="text-center py-3">
+                            <div class="spinner-border text-warning" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Acciones Rápidas -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt text-primary me-2"></i>
+                        Acciones Rápidas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3 col-6">
+                            <div class="quick-action-btn bg-light text-center" onclick="navigateTo('{% url 'registro:registro' %}')">
+                                <i class="fas fa-user-plus fa-2x text-primary mb-2"></i>
+                                <div>Registrar Socio</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="quick-action-btn bg-light text-center" onclick="navigateTo('{% url 'control_pagos' %}')">
+                                <i class="fas fa-money-bill fa-2x text-success mb-2"></i>
+                                <div>Registrar Pago</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="quick-action-btn bg-light text-center" onclick="navigateTo('{% url 'planes:planes_entrenamiento' %}')">
+                                <i class="fas fa-dumbbell fa-2x text-warning mb-2"></i>
+                                <div>Ver Planes</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="quick-action-btn bg-light text-center" onclick="navigateTo('{% url 'reportes' %}')">
+                                <i class="fas fa-chart-bar fa-2x text-info mb-2"></i>
+                                <div>Generar Reporte</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Registro Rápido -->
+<div class="modal fade" id="quickRegisterModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-plus me-2"></i>Registro Rápido de Socio
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="quickRegisterForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Cédula *</label>
+                            <input type="text" class="form-control" name="cedula" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Nombres *</label>
+                            <input type="text" class="form-control" name="nombres" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Apellidos *</label>
+                            <input type="text" class="form-control" name="apellidos" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Teléfono *</label>
+                            <input type="text" class="form-control" name="telefono" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label>Plan *</label>
+                            <select class="form-control" name="plan" required>
+                                <option value="">Seleccione un plan...</option>
+                                <option value="basico">Básico - $25</option>
+                                <option value="estandar">Estándar - $40</option>
+                                <option value="premium">Premium - $60</option>
+                                <option value="vip">VIP - $100</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="quickRegister()">Registrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Notificaciones -->
+<div class="modal fade" id="notificacionesModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-bell me-2"></i>Notificaciones
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="notificacionesContainer">
+                <!-- CORREGIDO: Contenido dinámico -->
+                <div class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="marcarLeidas()">Marcar como leídas</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Función segura para navegación
+    function navigateTo(url) {
+        if (url && url !== '#') {
+            window.location.href = url;
+        }
+    }
+    
+    // Obtener token CSRF de manera segura
+    function getCSRFToken() {
+        // Intentar obtener de cookie primero
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        
+        // Si no está en cookie, intentar del DOM
+        if (!cookieValue) {
+            const tokenElement = document.querySelector('input[name=csrfmiddlewaretoken]');
+            if (tokenElement) {
+                cookieValue = tokenElement.value;
+            }
+        }
+        
+        return cookieValue;
+    }
+    
+    // Configuración base para fetch
+    function getFetchConfig(method = 'GET', body = null) {
+        const config = {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            credentials: 'same-origin'
+        };
+        
+        if (body) {
+            config.body = JSON.stringify(body);
+        }
+        
+        return config;
+    }
+    
+    // Manejo de errores en fetch
+    async function fetchWithErrorHandling(url, config) {
+        try {
+            const response = await fetch(url, config);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error en fetch:', error);
+            throw error;
+        }
+    }
+    
+    // Reloj en tiempo real
+    function actualizarReloj() {
+        const ahora = new Date();
+        const hora = ahora.getHours().toString().padStart(2, '0');
+        const minutos = ahora.getMinutes().toString().padStart(2, '0');
+        const segundos = ahora.getSeconds().toString().padStart(2, '0');
+        const relojElement = document.getElementById('reloj');
+        if (relojElement) {
+            relojElement.textContent = `${hora}:${minutos}:${segundos}`;
+        }
+    }
+    setInterval(actualizarReloj, 1000);
+    actualizarReloj();
+    
+    // Inicializar gráficos con datos vacíos o por defecto
+    let ingresosChart;
+    let planesChart;
+    
+    function inicializarGraficos() {
+        // Gráfico de Ingresos
+        const ctx = document.getElementById('ingresosChart')?.getContext('2d');
+        if (ctx) {
+            ingresosChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Ingresos ($)',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `$${context.raw.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Gráfico de Planes
+        const planesCtx = document.getElementById('planesChart')?.getContext('2d');
+        if (planesCtx) {
+            planesChart = new Chart(planesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+    }
+    
+    // Cargar datos del dashboard
+    async function cargarDatosDashboard() {
+        try {
+            const data = await fetchWithErrorHandling('/api/dashboard-data/', getFetchConfig());
+            
+            // Actualizar estadísticas
+            document.getElementById('totalSocios').textContent = data.total_socios || 0;
+            document.getElementById('ingresosMes').textContent = `$${(data.ingresos_mes || 0).toFixed(2)}`;
+            document.getElementById('pagosPendientes').textContent = data.pagos_pendientes || 0;
+            document.getElementById('planesActivos').textContent = data.planes_activos || 0;
+            
+            // Actualizar tendencias
+            if (data.tendencias) {
+                document.getElementById('trendSocios').innerHTML = `
+                    <i class="fas fa-arrow-up"></i> +${data.tendencias.socios || 0}% este mes
+                `;
+                document.getElementById('trendIngresos').innerHTML = `
+                    <i class="fas fa-arrow-up"></i> +${data.tendencias.ingresos || 0}% vs mes anterior
+                `;
+                document.getElementById('trendPendientes').innerHTML = `
+                    <i class="fas fa-arrow-down"></i> ${data.tendencias.pendientes || 0}% esta semana
+                `;
+            }
+            
+            // Actualizar gráficos
+            if (ingresosChart && data.ingresos_mensuales) {
+                ingresosChart.data.labels = data.ingresos_mensuales.labels || [];
+                ingresosChart.data.datasets[0].data = data.ingresos_mensuales.valores || [];
+                ingresosChart.update();
+            }
+            
+            if (planesChart && data.planes_distribucion) {
+                planesChart.data.labels = data.planes_distribucion.labels || [];
+                planesChart.data.datasets[0].data = data.planes_distribucion.valores || [];
+                planesChart.update();
+            }
+            
+            // Actualizar notificaciones
+            if (data.notificaciones_count !== undefined) {
+                const badge = document.getElementById('notificacionesCount');
+                badge.textContent = data.notificaciones_count;
+                badge.style.display = data.notificaciones_count > 0 ? 'block' : 'none';
+            }
+            
+        } catch (error) {
+            console.error('Error al cargar datos del dashboard:', error);
+            // Mostrar mensaje de error al usuario
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'No se pudieron cargar los datos del dashboard',
+                toast: true,
+                position: 'top-end'
+            });
+        }
+    }
+    
+    // Cargar actividades recientes
+    async function cargarActividades() {
+        try {
+            const data = await fetchWithErrorHandling('/api/actividades-recientes/', getFetchConfig());
+            const container = document.getElementById('actividadesContainer');
+            
+            if (data.actividades && data.actividades.length > 0) {
+                container.innerHTML = data.actividades.map(actividad => `
+                    <div class="timeline-item">
+                        <div class="timeline-time">
+                            <i class="fas fa-clock"></i> ${actividad.tiempo}
+                        </div>
+                        <div class="timeline-title">
+                            ${actividad.titulo}
+                        </div>
+                        <div class="timeline-text">
+                            ${actividad.descripcion}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<p class="text-muted text-center">No hay actividades recientes</p>';
+            }
+        } catch (error) {
+            console.error('Error al cargar actividades:', error);
+            document.getElementById('actividadesContainer').innerHTML = 
+                '<p class="text-danger text-center">Error al cargar actividades</p>';
+        }
+    }
+    
+    // Cargar pagos por vencer
+    async function cargarPagosVencer() {
+        try {
+            const data = await fetchWithErrorHandling('/api/pagos-vencer/', getFetchConfig());
+            const container = document.getElementById('pagosVencerContainer');
+            
+            if (data.pagos && data.pagos.length > 0) {
+                container.innerHTML = data.pagos.map(pago => `
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0">${pago.nombre}</h6>
+                                <small class="text-muted">${pago.plan} - $${pago.monto.toFixed(2)}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-${pago.urgencia_clase}">${pago.urgencia}</span>
+                                <small class="d-block text-muted">${pago.fecha_vencimiento}</small>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<p class="text-muted text-center">No hay pagos por vencer</p>';
+            }
+        } catch (error) {
+            console.error('Error al cargar pagos por vencer:', error);
+            document.getElementById('pagosVencerContainer').innerHTML = 
+                '<p class="text-danger text-center">Error al cargar pagos</p>';
+        }
+    }
+    
+    // Función para registro rápido (CORREGIDA)
+    async function quickRegister() {
+        const form = document.getElementById('quickRegisterForm');
+        const formData = new FormData(form);
+        
+        try {
+            const response = await fetch('/api/registro-rapido/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCSRFToken()
+                },
+                credentials: 'same-origin'
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Error ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Éxito!',
+                    text: 'Socio registrado exitosamente',
+                    timer: 2000
+                });
+                
+                // Cerrar modal y recargar datos
+                const modal = bootstrap.Modal.getInstance(document.getElementById('quickRegisterModal'));
+                modal.hide();
+                form.reset();
+                
+                // Recargar datos
+                cargarDatosDashboard();
+                cargarActividades();
+                
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: data.error || 'Error al registrar socio'
+                });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Error de conexión al registrar socio'
+            });
+        }
+    }
+    
+    // Marcar notificaciones como leídas
+    async function marcarLeidas() {
+        try {
+            const data = await fetchWithErrorHandling(
+                '/api/notificaciones/marcar-leidas/',
+                getFetchConfig('POST')
+            );
+            
+            if (data.success) {
+                document.getElementById('notificacionesCount').style.display = 'none';
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Hecho!',
+                    text: 'Notificaciones marcadas como leídas',
+                    timer: 1500,
+                    toast: true,
+                    position: 'top-end'
+                });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+    
+    // Refrescar actividades (CORREGIDO)
+    document.getElementById('refreshActivities')?.addEventListener('click', function() {
+        const button = this;
+        button.disabled = true;
+        button.querySelector('i')?.classList.add('fa-spin');
+        
+        cargarActividades().finally(() => {
+            setTimeout(() => {
+                button.disabled = false;
+                button.querySelector('i')?.classList.remove('fa-spin');
+            }, 500);
+        });
+    });
+    
+    // Animación de entrada
+    document.addEventListener('DOMContentLoaded', function() {
+        inicializarGraficos();
+        cargarDatosDashboard();
+        cargarActividades();
+        cargarPagosVencer();
+        
+        // Animación de tarjetas
+        const cards = document.querySelectorAll('.stat-card');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100 + 100);
+        });
+        
+        // Actualizar datos cada 30 segundos
+        setInterval(() => {
+            cargarDatosDashboard();
+        }, 30000);
+    });
+</script>
+{% endblock %}

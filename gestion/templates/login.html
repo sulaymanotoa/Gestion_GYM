@@ -1,0 +1,252 @@
+<!-- templates/login.html -->
+{% extends 'base_login.html' %}
+
+{% block title %}Iniciar Sesión - Gimnasio Ecuador{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-primary text-white text-center rounded-top-4 py-4">
+                    <div class="mb-3">
+                        <i class="fas fa-dumbbell fa-3x"></i>
+                    </div>
+                    <h3 class="mb-0 fw-bold">Gimnasio Ecuador</h3>
+                    <p class="mb-0 mt-2">Sistema de Gestión</p>
+                </div>
+                
+                <div class="card-body p-4 p-md-5">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert {{ message.tags }} alert-dismissible fade show" role="alert">
+                                <i class="fas {% if message.tags == 'alert-success' %}fa-check-circle{% elif message.tags == 'alert-error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <form method="post" id="loginForm" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label for="username" class="form-label fw-semibold">
+                                <i class="fas fa-id-card me-2 text-primary"></i>Cédula o Usuario
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-user text-primary"></i>
+                                </span>
+                                <input type="text" 
+                                       class="form-control form-control-lg" 
+                                       id="username" 
+                                       name="username" 
+                                       placeholder="Ingresa tu cédula o nombre de usuario"
+                                       autocomplete="username"
+                                       required>
+                            </div>
+                            <div class="invalid-feedback">
+                                Por favor ingresa tu cédula o usuario
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="password" class="form-label fw-semibold">
+                                <i class="fas fa-lock me-2 text-primary"></i>Contraseña
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-key text-primary"></i>
+                                </span>
+                                <input type="password" 
+                                       class="form-control form-control-lg" 
+                                       id="password" 
+                                       name="password" 
+                                       placeholder="Ingresa tu contraseña"
+                                       autocomplete="current-password"
+                                       required>
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="invalid-feedback">
+                                Por favor ingresa tu contraseña
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                            <label class="form-check-label" for="remember">
+                                <i class="fas fa-check-circle me-1"></i>Recordarme
+                            </label>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold" id="btnLogin">
+                                <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                            </button>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <p class="text-muted mb-0">
+                                ¿No tienes una cuenta? 
+                                <a href="{% url 'registro' %}" class="text-decoration-none fw-semibold">
+                                    <i class="fas fa-user-plus me-1"></i>Regístrate aquí
+                                </a>
+                            </p>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="card-footer bg-light text-center rounded-bottom-4 py-3">
+                    <small class="text-muted">
+                        <i class="fas fa-shield-alt me-1"></i> 
+                        Sistema seguro - Gimnasio Ecuador © 2024
+                    </small>
+                </div>
+            </div>
+            
+            <!-- Información adicional -->
+            <div class="text-center mt-4">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <div class="small text-white-50">
+                            <i class="fas fa-clock me-1"></i> 24/7
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="small text-white-50">
+                            <i class="fas fa-headset me-1"></i> Soporte
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="small text-white-50">
+                            <i class="fas fa-shield-alt me-1"></i> Seguro
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Mostrar/Ocultar contraseña
+    const togglePassword = document.getElementById('togglePassword');
+    const password = document.getElementById('password');
+    
+    if (togglePassword) {
+        togglePassword.addEventListener('click', function() {
+            const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+            password.setAttribute('type', type);
+            this.querySelector('i').classList.toggle('fa-eye');
+            this.querySelector('i').classList.toggle('fa-eye-slash');
+        });
+    }
+    
+    // Validación del formulario en tiempo real
+    const form = document.getElementById('loginForm');
+    const username = document.getElementById('username');
+    const passwordField = document.getElementById('password');
+    const btnLogin = document.getElementById('btnLogin');
+    
+    // Validar username
+    username.addEventListener('input', function() {
+        if (this.value.trim() === '') {
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+    
+    // Validar password
+    passwordField.addEventListener('input', function() {
+        if (this.value.trim() === '') {
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+    
+    // Validar antes de enviar
+    form.addEventListener('submit', function(event) {
+        let isValid = true;
+        
+        if (username.value.trim() === '') {
+            username.classList.add('is-invalid');
+            isValid = false;
+        }
+        
+        if (passwordField.value.trim() === '') {
+            passwordField.classList.add('is-invalid');
+            isValid = false;
+        }
+        
+        if (!isValid) {
+            event.preventDefault();
+            // Mostrar mensaje de error general
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                <i class="fas fa-exclamation-circle me-2"></i>
+                Por favor completa todos los campos requeridos
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            const cardBody = document.querySelector('.card-body');
+            cardBody.insertBefore(alertDiv, cardBody.firstChild);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+    });
+    
+    // Efecto de carga al enviar
+    form.addEventListener('submit', function() {
+        if (form.checkValidity()) {
+            btnLogin.disabled = true;
+            btnLogin.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Iniciando sesión...';
+        }
+    });
+    
+    // Recordar usuario (guardar en localStorage)
+    const rememberCheckbox = document.getElementById('remember');
+    const savedUsername = localStorage.getItem('gym_username');
+    
+    if (savedUsername && username) {
+        username.value = savedUsername;
+        if (rememberCheckbox) rememberCheckbox.checked = true;
+    }
+    
+    if (rememberCheckbox) {
+        rememberCheckbox.addEventListener('change', function() {
+            if (this.checked && username.value.trim()) {
+                localStorage.setItem('gym_username', username.value.trim());
+            } else if (!this.checked) {
+                localStorage.removeItem('gym_username');
+            }
+        });
+    }
+    
+    // Animación de entrada
+    document.addEventListener('DOMContentLoaded', function() {
+        const card = document.querySelector('.card');
+        if (card) {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100);
+        }
+    });
+</script>
+{% endblock %}

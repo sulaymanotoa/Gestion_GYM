@@ -1,0 +1,564 @@
+<!-- templates/registro_socios.html -->
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Registro de Socios - Gimnasio Ecuador{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-primary text-white rounded-top-4 py-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-plus fa-2x me-3"></i>
+                        <div>
+                            <h3 class="mb-0 fw-bold">Registro de Nuevo Socio</h3>
+                            <p class="mb-0 small">Complete todos los campos para registrar un nuevo socio</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body p-4 p-lg-5">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <form method="post" id="registroForm" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Información Personal -->
+                        <div class="mb-4">
+                            <h4 class="text-primary mb-3">
+                                <i class="fas fa-user-circle me-2"></i>Información Personal
+                            </h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.cedula.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-id-card text-primary me-1"></i>Cédula Ecuatoriana *
+                                    </label>
+                                    {{ form.cedula }}
+                                    <div class="form-text text-muted">
+                                        <small>Ingrese los 10 dígitos de su cédula</small>
+                                    </div>
+                                    <div class="invalid-feedback" id="cedulaFeedback"></div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ form.fecha_nacimiento.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-calendar-alt text-primary me-1"></i>Fecha de Nacimiento *
+                                    </label>
+                                    {{ form.fecha_nacimiento }}
+                                    <div class="form-text text-muted">
+                                        <small>Formato: DD/MM/AAAA</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Nombres y Apellidos -->
+                        <div class="mb-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.nombres.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-user text-primary me-1"></i>Nombres *
+                                    </label>
+                                    {{ form.nombres }}
+                                    <div class="form-text text-muted">
+                                        <small>Nombres completos</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ form.apellidos.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-user-tag text-primary me-1"></i>Apellidos *
+                                    </label>
+                                    {{ form.apellidos }}
+                                    <div class="form-text text-muted">
+                                        <small>Apellidos completos</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Contacto -->
+                        <div class="mb-4">
+                            <h4 class="text-primary mb-3">
+                                <i class="fas fa-address-card me-2"></i>Información de Contacto
+                            </h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.telefono.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-phone text-primary me-1"></i>Teléfono *
+                                    </label>
+                                    {{ form.telefono }}
+                                    <div class="form-text text-muted">
+                                        <small>Ej: 0999999999 o 022999999</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ form.ciudad.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-city text-primary me-1"></i>Ciudad *
+                                    </label>
+                                    {{ form.ciudad }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Dirección -->
+                        <div class="mb-4">
+                            <label for="{{ form.direccion.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-map-marker-alt text-primary me-1"></i>Dirección *
+                            </label>
+                            {{ form.direccion }}
+                            <div class="form-text text-muted">
+                                <small>Dirección completa de residencia</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Plan de Entrenamiento -->
+                        <div class="mb-4">
+                            <h4 class="text-primary mb-3">
+                                <i class="fas fa-dumbbell me-2"></i>Plan de Entrenamiento
+                            </h4>
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <label for="{{ form.plan_actual.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-chart-line text-primary me-1"></i>Seleccione un Plan *
+                                    </label>
+                                    {{ form.plan_actual }}
+                                    <div class="mt-2" id="planInfo"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Credenciales de Acceso -->
+                        <div class="mb-4">
+                            <h4 class="text-primary mb-3">
+                                <i class="fas fa-lock me-2"></i>Credenciales de Acceso
+                            </h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.password.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-key text-primary me-1"></i>Contraseña *
+                                    </label>
+                                    {{ form.password }}
+                                    <div class="form-text text-muted">
+                                        <small>Mínimo 8 caracteres, incluir números y letras</small>
+                                    </div>
+                                    <div class="password-strength mt-2" id="passwordStrength"></div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ form.confirmar_password.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-check-circle text-primary me-1"></i>Confirmar Contraseña *
+                                    </label>
+                                    {{ form.confirmar_password }}
+                                    <div class="invalid-feedback" id="confirmPasswordFeedback"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Términos y Condiciones -->
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" class="form-check-input" id="terminos" required>
+                            <label class="form-check-label" for="terminos">
+                                Acepto los <a href="#" data-bs-toggle="modal" data-bs-target="#terminosModal">términos y condiciones</a> y la 
+                                <a href="#" data-bs-toggle="modal" data-bs-target="#privacidadModal">política de privacidad</a>
+                            </label>
+                            <div class="invalid-feedback">
+                                Debes aceptar los términos y condiciones para registrarte
+                            </div>
+                        </div>
+                        
+                        <!-- Botones -->
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a href="{% url 'login' %}" class="btn btn-secondary btn-lg px-4">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg px-5" id="btnRegistro">
+                                <i class="fas fa-save me-2"></i>Registrar Socio
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Términos y Condiciones -->
+<div class="modal fade" id="terminosModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Términos y Condiciones</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. Uso del Gimnasio</h6>
+                <p>El socio se compromete a hacer un uso adecuado de las instalaciones y equipos del gimnasio.</p>
+                
+                <h6>2. Pagos y Membresías</h6>
+                <p>Los pagos deben realizarse antes del día 10 de cada mes. El incumplimiento puede resultar en la suspensión del servicio.</p>
+                
+                <h6>3. Responsabilidad</h6>
+                <p>El socio es responsable de su salud y condición física. Se recomienda consultar con un médico antes de iniciar cualquier programa de ejercicios.</p>
+                
+                <h6>4. Cancelación</h6>
+                <p>Para cancelar la membresía, se debe notificar con 15 días de anticipación.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Aceptar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Política de Privacidad -->
+<div class="modal fade" id="privacidadModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Política de Privacidad</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Protección de Datos Personales</h6>
+                <p>Sus datos personales serán tratados con estricta confidencialidad y solo serán utilizados para fines administrativos del gimnasio.</p>
+                
+                <h6>Uso de la Información</h6>
+                <p>La información proporcionada será utilizada para:</p>
+                <ul>
+                    <li>Gestión de membresías y pagos</li>
+                    <li>Comunicación de promociones y eventos</li>
+                    <li>Control de asistencia y seguimiento</li>
+                </ul>
+                
+                <h6>Derechos del Usuario</h6>
+                <p>Usted tiene derecho a acceder, rectificar o cancelar sus datos personales en cualquier momento.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Aceptar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Validación de cédula ecuatoriana en tiempo real
+    const cedulaInput = document.getElementById('id_cedula');
+    const cedulaFeedback = document.getElementById('cedulaFeedback');
+    
+    function validarCedulaEcuador(cedula) {
+        if (!/^\d{10}$/.test(cedula)) {
+            return false;
+        }
+        
+        let total = 0;
+        for (let i = 0; i < 9; i++) {
+            let digito = parseInt(cedula[i]);
+            if (i % 2 === 0) {
+                digito *= 2;
+                if (digito > 9) {
+                    digito -= 9;
+                }
+            }
+            total += digito;
+        }
+        
+        const digitoVerificador = (10 - (total % 10)) % 10;
+        return digitoVerificador === parseInt(cedula[9]);
+    }
+    
+    if (cedulaInput) {
+        cedulaInput.addEventListener('input', function() {
+            const cedula = this.value;
+            
+            if (cedula.length === 10) {
+                if (validarCedulaEcuador(cedula)) {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                    cedulaFeedback.textContent = '✓ Cédula válida';
+                    cedulaFeedback.style.color = 'green';
+                    
+                    // Verificar si la cédula ya existe (AJAX)
+                    fetch(`/api/verificar-cedula/?cedula=${cedula}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.existe) {
+                                this.classList.remove('is-valid');
+                                this.classList.add('is-invalid');
+                                cedulaFeedback.textContent = '✗ Esta cédula ya está registrada';
+                                cedulaFeedback.style.color = 'red';
+                            }
+                        });
+                } else {
+                    this.classList.remove('is-valid');
+                    this.classList.add('is-invalid');
+                    cedulaFeedback.textContent = '✗ Cédula inválida - Verifique los dígitos';
+                    cedulaFeedback.style.color = 'red';
+                }
+            } else if (cedula.length > 0) {
+                this.classList.add('is-invalid');
+                cedulaFeedback.textContent = '✗ La cédula debe tener 10 dígitos';
+                cedulaFeedback.style.color = 'red';
+            } else {
+                this.classList.remove('is-invalid', 'is-valid');
+            }
+        });
+    }
+    
+    // Validación de contraseña con medidor de seguridad
+    const passwordInput = document.getElementById('id_password');
+    const confirmPasswordInput = document.getElementById('id_confirmar_password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const confirmPasswordFeedback = document.getElementById('confirmPasswordFeedback');
+    
+    function checkPasswordStrength(password) {
+        let strength = 0;
+        
+        if (password.length >= 8) strength++;
+        if (password.match(/[a-z]/)) strength++;
+        if (password.match(/[A-Z]/)) strength++;
+        if (password.match(/[0-9]/)) strength++;
+        if (password.match(/[^a-zA-Z0-9]/)) strength++;
+        
+        let strengthText = '';
+        let strengthClass = '';
+        
+        switch(strength) {
+            case 0:
+            case 1:
+                strengthText = 'Muy débil';
+                strengthClass = 'text-danger';
+                break;
+            case 2:
+                strengthText = 'Débil';
+                strengthClass = 'text-warning';
+                break;
+            case 3:
+                strengthText = 'Regular';
+                strengthClass = 'text-info';
+                break;
+            case 4:
+                strengthText = 'Fuerte';
+                strengthClass = 'text-success';
+                break;
+            case 5:
+                strengthText = 'Muy fuerte';
+                strengthClass = 'text-success fw-bold';
+                break;
+        }
+        
+        return {text: strengthText, class: strengthClass, strength: strength};
+    }
+    
+    if (passwordInput) {
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            const strength = checkPasswordStrength(password);
+            
+            if (password.length > 0) {
+                passwordStrength.innerHTML = `
+                    <div class="progress" style="height: 5px;">
+                        <div class="progress-bar ${strength.strength >= 4 ? 'bg-success' : strength.strength >= 2 ? 'bg-warning' : 'bg-danger'}" 
+                             style="width: ${strength.strength * 20}%"></div>
+                    </div>
+                    <small class="${strength.class}">${strength.text}</small>
+                `;
+            } else {
+                passwordStrength.innerHTML = '';
+            }
+            
+            // Verificar coincidencia de contraseñas
+            if (confirmPasswordInput.value) {
+                if (password === confirmPasswordInput.value) {
+                    confirmPasswordInput.classList.remove('is-invalid');
+                    confirmPasswordInput.classList.add('is-valid');
+                    confirmPasswordFeedback.textContent = '✓ Las contraseñas coinciden';
+                    confirmPasswordFeedback.style.color = 'green';
+                } else {
+                    confirmPasswordInput.classList.remove('is-valid');
+                    confirmPasswordInput.classList.add('is-invalid');
+                    confirmPasswordFeedback.textContent = '✗ Las contraseñas no coinciden';
+                    confirmPasswordFeedback.style.color = 'red';
+                }
+            }
+        });
+    }
+    
+    if (confirmPasswordInput) {
+        confirmPasswordInput.addEventListener('input', function() {
+            const password = passwordInput.value;
+            const confirmPassword = this.value;
+            
+            if (confirmPassword === password && password.length > 0) {
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+                confirmPasswordFeedback.textContent = '✓ Las contraseñas coinciden';
+                confirmPasswordFeedback.style.color = 'green';
+            } else if (confirmPassword.length > 0) {
+                this.classList.remove('is-valid');
+                this.classList.add('is-invalid');
+                confirmPasswordFeedback.textContent = '✗ Las contraseñas no coinciden';
+                confirmPasswordFeedback.style.color = 'red';
+            } else {
+                this.classList.remove('is-invalid', 'is-valid');
+            }
+        });
+    }
+    
+    // Mostrar información del plan seleccionado
+    const planSelect = document.getElementById('id_plan_actual');
+    const planInfo = document.getElementById('planInfo');
+    
+    const planesInfo = {
+        {% for plan in planes %}
+        {{ plan.id }}: {
+            nombre: "{{ plan.get_nombre_display|escapejs }}",
+            precio: "{{ plan.precio_mensual }}",
+            descripcion: "{{ plan.descripcion|escapejs }}"
+        },
+        {% endfor %}
+    };
+    
+    if (planSelect) {
+        planSelect.addEventListener('change', function() {
+            const planId = this.value;
+            if (planId && planesInfo[planId]) {
+                const plan = planesInfo[planId];
+                planInfo.innerHTML = `
+                    <div class="alert alert-info mt-2">
+                        <strong>${plan.nombre}</strong><br>
+                        <strong>Precio:</strong> $${plan.precio}/mes<br>
+                        <strong>Descripción:</strong> ${plan.descripcion}
+                    </div>
+                `;
+            } else {
+                planInfo.innerHTML = '';
+            }
+        });
+    }
+    
+    // Validar fecha de nacimiento (mayor de edad)
+    const fechaNacimiento = document.getElementById('id_fecha_nacimiento');
+    if (fechaNacimiento) {
+        fechaNacimiento.addEventListener('change', function() {
+            const fecha = new Date(this.value);
+            const hoy = new Date();
+            const edad = hoy.getFullYear() - fecha.getFullYear();
+            const mes = hoy.getMonth() - fecha.getMonth();
+            
+            if (mes < 0 || (mes === 0 && hoy.getDate() < fecha.getDate())) {
+                edad--;
+            }
+            
+            if (edad < 18 && edad > 0) {
+                this.classList.add('is-invalid');
+                this.setCustomValidity('Debe ser mayor de 18 años');
+            } else {
+                this.classList.remove('is-invalid');
+                this.setCustomValidity('');
+            }
+        });
+    }
+    
+    // Validar teléfono ecuatoriano
+    const telefonoInput = document.getElementById('id_telefono');
+    if (telefonoInput) {
+        telefonoInput.addEventListener('input', function() {
+            const telefono = this.value;
+            const telefonoRegex = /^(09\d{8}|02\d{7}|04\d{7}|07\d{7})$/;
+            
+            if (telefono && !telefonoRegex.test(telefono)) {
+                this.classList.add('is-invalid');
+                this.setCustomValidity('Ingrese un número de teléfono válido (Ej: 0999999999)');
+            } else {
+                this.classList.remove('is-invalid');
+                this.setCustomValidity('');
+            }
+        });
+    }
+    
+    // Validar términos antes de enviar
+    const form = document.getElementById('registroForm');
+    const terminosCheckbox = document.getElementById('terminos');
+    
+    form.addEventListener('submit', function(event) {
+        let isValid = true;
+        
+        if (!terminosCheckbox.checked) {
+            terminosCheckbox.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            terminosCheckbox.classList.remove('is-invalid');
+        }
+        
+        if (!isValid) {
+            event.preventDefault();
+            // Mostrar mensaje de error
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                <i class="fas fa-exclamation-circle me-2"></i>
+                Por favor, complete todos los campos requeridos correctamente
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            form.insertBefore(alertDiv, form.firstChild);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        } else {
+            const btn = document.getElementById('btnRegistro');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Registrando...';
+        }
+    });
+    
+    // Auto-formateo de cédula
+    if (cedulaInput) {
+        cedulaInput.addEventListener('keypress', function(e) {
+            if (this.value.length >= 10) {
+                e.preventDefault();
+            }
+        });
+    }
+    
+    // Mostrar ayuda al hacer focus
+    const inputs = document.querySelectorAll('input, select, textarea');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.querySelector('.form-text')?.classList.add('text-primary');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.parentElement.querySelector('.form-text')?.classList.remove('text-primary');
+        });
+    });
+    
+    // Animación de carga
+    document.addEventListener('DOMContentLoaded', function() {
+        const card = document.querySelector('.card');
+        if (card) {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100);
+        }
+    });
+</script>
+{% endblock %}
